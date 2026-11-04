@@ -27,11 +27,18 @@ forge pkg install --git https://github.com/mtul0729/helix-fcitx-focus
 
 ## NixOS / Home Manager
 
-本仓库也提供 flake package 和 Home Manager module，方便声明式安装：
+包位于我的 nixpkgs fork：
+<https://github.com/mtul0729/nixpkgs/tree/pkg/helix-fcitx-focus/pkgs/by-name/he/helix-fcitx-focus>
+（属性名 `helix-fcitx-focus`）。
+
+本仓库仍提供 Home Manager module，用于安装 cog 和原生库：
 
 ```nix
 {
-  inputs.helix-fcitx-focus.url = "github:mtul0729/helix-fcitx-focus";
+  inputs = {
+    nixpkgs.url = "github:mtul0729/nixpkgs/nixos-unstable";
+    helix-fcitx-focus.url = "github:mtul0729/helix-fcitx-focus";
+  };
 
   outputs =
     { helix-fcitx-focus, ... }:
@@ -44,6 +51,7 @@ forge pkg install --git https://github.com/mtul0729/helix-fcitx-focus
             helix-fcitx-focus.homeManagerModules.default
           ];
 
+          programs.helix.package = pkgs.steelix;
           programs.helix.plugins.helix-fcitx-focus.enable = true;
 
           xdg.configFile."helix/init.scm".text = ''

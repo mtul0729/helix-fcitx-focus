@@ -1,4 +1,3 @@
-{ self }:
 {
   config,
   lib,
@@ -8,7 +7,7 @@
 
 let
   cfg = config.programs.helix;
-  defaultPackage = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  defaultPackage = pkgs.helix-fcitx-focus;
 
   pluginType =
     { name, ... }:

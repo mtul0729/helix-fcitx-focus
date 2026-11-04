@@ -30,12 +30,19 @@ Then load the plugin from `~/.config/helix/init.scm`:
 
 ## NixOS / Home Manager
 
-This repository also exposes a flake package and Home Manager module for
-declarative installations:
+The package lives in my nixpkgs fork:
+<https://github.com/mtul0729/nixpkgs/tree/pkg/helix-fcitx-focus/pkgs/by-name/he/helix-fcitx-focus>
+(attribute `helix-fcitx-focus`).
+
+This repository still exposes a Home Manager module that installs the cog and
+the native library:
 
 ```nix
 {
-  inputs.helix-fcitx-focus.url = "github:mtul0729/helix-fcitx-focus";
+  inputs = {
+    nixpkgs.url = "github:mtul0729/nixpkgs/nixos-unstable";
+    helix-fcitx-focus.url = "github:mtul0729/helix-fcitx-focus";
+  };
 
   outputs =
     { helix-fcitx-focus, ... }:
@@ -48,6 +55,7 @@ declarative installations:
             helix-fcitx-focus.homeManagerModules.default
           ];
 
+          programs.helix.package = pkgs.steelix;
           programs.helix.plugins.helix-fcitx-focus.enable = true;
 
           xdg.configFile."helix/init.scm".text = ''

@@ -2,51 +2,46 @@
   description = "Helix Steel plugin for fcitx5 focus and mode switching";
 
   inputs = {
-    flake-parts.url = "github:hercules-ci/flake-parts";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    rust-overlay.url = "github:oxalica/rust-overlay";
-    steel.url = "github:mattwparas/steel";
-    systems.url = "github:nix-systems/default";
   };
 
   outputs =
-    inputs:
-    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = import inputs.systems;
+    {
+      nixpkgs,
+      ...
+    }:
+    let
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forAllSystems = nixpkgs.lib.genAttrs systems;
+      pkgsFor = system: import nixpkgs { inherit system; };
+    in
+    {
+      formatter = forAllSystems (system: (pkgsFor system).nixfmt-tree);
 
-      perSystem =
-        { pkgs, system, ... }:
+      devShells = forAllSystems (
+        system:
         let
-          overlays = [ inputs.rust-overlay.overlays.default ];
-          pkgsWithRust = import inputs.nixpkgs {
-            inherit system overlays;
-          };
-          rustToolchain = pkgsWithRust.rust-bin.stable.latest.default.override {
-            extensions = [
-              "clippy"
-              "rust-analyzer"
-              "rust-src"
-              "rustfmt"
-            ];
-          };
+          pkgs = pkgsFor system;
         in
         {
-          formatter = pkgs.nixfmt-tree;
-
-          packages.default = pkgs.callPackage ./nix/package.nix { };
-
-          devShells.default = pkgs.mkShell {
+          default = pkgs.mkShell {
             packages = [
-              rustToolchain
-              inputs.steel.packages.${system}.steel
+              pkgs.cargo
+              pkgs.rustc
+              pkgs.clippy
+              pkgs.rustfmt
+              pkgs.rust-analyzer
+              pkgs.steel
               pkgs.dbus
               pkgs.pkg-config
             ];
           };
-        };
+        }
+      );
 
-      flake.homeManagerModules.default = import ./nix/home-manager.nix {
-        self = inputs.self;
-      };
+      homeManagerModules.default = import ./nix/home-manager.nix;
     };
 }
