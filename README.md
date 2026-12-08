@@ -90,7 +90,9 @@ cp cogs/fcitx-focus.scm ~/.local/share/steel/cogs/helix-fcitx-focus/cogs/
   active in the previous application.
 - When Helix loses focus, the plugin restores that previous application input
   method state by default.
-- SSH sessions and non-graphical sessions are ignored.
+- Non-graphical sessions are ignored. SSH sessions are ignored unless they run
+  inside zellij, because a zellij session can be attached from a local
+  graphical terminal even when it was started over SSH.
 
 ## License
 

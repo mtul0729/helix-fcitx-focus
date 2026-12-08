@@ -81,7 +81,8 @@ cp cogs/fcitx-focus.scm ~/.local/share/steel/cogs/helix-fcitx-focus/cogs/
 - Helix 仍处于 insert mode 并重新获得焦点时，恢复保存的输入法，而不是盲目关闭输入法。
 - Helix 获得焦点时，插件会记住前一个应用中的输入法状态。
 - Helix 失去焦点时，插件默认恢复前一个应用中的输入法状态。
-- SSH 会话和非图形会话会被忽略。
+- 非图形会话会被忽略。SSH 会话只有不在 zellij 中时才忽略，因为 zellij
+  会话即使是从 SSH 启动的，也可能由本地图形终端 attach 使用。
 
 ## 许可证
 

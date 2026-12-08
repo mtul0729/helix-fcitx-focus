@@ -107,11 +107,21 @@ fn with_fcitx_proxy(action: impl FnOnce(&Proxy<'_>)) -> Option<()> {
 }
 
 fn should_skip() -> bool {
-    let ssh = std::env::var_os("SSH_TTY").is_some() || std::env::var_os("SSH_CONNECTION").is_some();
     let graphical =
         std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some();
+    if !graphical {
+        return true;
+    }
 
-    ssh || !graphical
+    // zellij panes keep the environment of the session server, not of the
+    // client currently attached to it. A session started over SSH can be
+    // attached from a local graphical terminal, so SSH alone does not mean
+    // there is no local UI to manage.
+    let ssh =
+        std::env::var_os("SSH_TTY").is_some() || std::env::var_os("SSH_CONNECTION").is_some();
+    let zellij = std::env::var_os("ZELLIJ").is_some();
+
+    ssh && !zellij
 }
 
 fn call_state(proxy: &Proxy<'_>) -> zbus::Result<i32> {
