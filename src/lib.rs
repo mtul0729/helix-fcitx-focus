@@ -83,6 +83,8 @@ fn restore_state(state_store: &'static OnceLock<Mutex<SavedState>>) {
     };
 
     if !saved_state.active {
+        drop(saved_state);
+        fcitx_close();
         return;
     }
 

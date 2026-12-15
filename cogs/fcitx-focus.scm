@@ -13,48 +13,49 @@
 ;; after switching away.
 (define restore-external-on-focus-lost? #t)
 
-;; Cache Helix's insert-mode value once, so later predicates do not depend on
-;; string comparisons or repeated mode construction.
-(define insert-mode (string->editor-mode "insert"))
+;; Contexts that accept text use one remembered input-method state. Command
+;; prompts accept text too, but their state is deliberately temporary.
+(define (text-context? context)
+  (or (string=? context "insert")
+      (string=? context "search")
+      (string=? context "picker")
+      (string=? context "text")))
 
-;; Helix exposes modes as opaque mode values, so compare against the cached
-;; insert-mode value instead of comparing strings.
-(define (insert-mode? mode)
-  (equal? mode insert-mode))
+(define (command-context? context)
+  (string=? context "command"))
 
-;; Terminal focus can return while Helix is still in insert mode. In that case
-;; restoring is better than blindly closing fcitx; otherwise normal/select mode
-;; should always force English.
-(define (close-or-restore-fcitx)
-  (if (insert-mode? (editor-mode))
+(define (restore-for-current-context)
+  (if (text-context? (editor-input-context))
       (fcitx-restore)
       (fcitx-close)))
 
-;; Mode switches implement the main Vim-style behavior:
-;; leaving insert records the current input method and closes it, while entering
-;; insert restores the recorded input method only if it was active before.
-(register-hook 'on-mode-switch
-  (lambda (event)
-    (let ([old-mode (mode-switch-old event)]
-          [new-mode (mode-switch-new event)])
-      (cond
-        [(and (insert-mode? old-mode) (not (insert-mode? new-mode)))
-         (fcitx-save-and-close)]
-        [(and (not (insert-mode? old-mode)) (insert-mode? new-mode))
-         (fcitx-restore)]))))
+;; Text contexts share their remembered state, so moving between them must not
+;; close the input method. Leaving a text context closes it before normal-mode
+;; keys can arrive.
+(register-hook 'input-context-changed
+  (lambda (old-context new-context)
+    (when (and (command-context? old-context)
+               (not (command-context? new-context)))
+      (fcitx-close))
+    (when (and (text-context? old-context)
+               (not (text-context? new-context)))
+      (fcitx-save-and-close))
+    (when (and (text-context? new-context)
+               (not (text-context? old-context)))
+      (fcitx-restore))))
 
 ;; Terminal focus supplements the mode hook because switching windows does not
 ;; necessarily change Helix's mode.
 (register-hook 'terminal-focus-gained
   (lambda ()
     (fcitx-save-external)
-    (close-or-restore-fcitx)))
+    (restore-for-current-context)))
 
 (register-hook 'terminal-focus-lost
   (lambda ()
     ;; If focus leaves while still in insert mode, remember the active input
     ;; method but do not close it. The next focus-gained event can restore it.
-    (when (insert-mode? (editor-mode))
+    (when (text-context? (editor-input-context))
       (fcitx-save))
     (when restore-external-on-focus-lost?
       (fcitx-restore-external))))
